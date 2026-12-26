@@ -10,6 +10,10 @@ INPUT ?= ref
 # Thread/hart count baked into the generated benchmark commands (see
 # speckle/README.md); match it to the target machine.
 THREADS ?= 4
+PYTHON ?= python3
+# INPUT defaults to ref for builds. Checks infer the input size from results
+# unless the caller explicitly supplies INPUT or CHECK_INPUT.
+CHECK_INPUT ?= $(if $(filter file default undefined,$(origin INPUT)),auto,$(INPUT))
 
 #TODO: Provide runscripts for fp{speed, rate}
 spec26_suites = intrate intspeed
@@ -25,10 +29,16 @@ $(SPECKLE_DIR)/build/overlay/%/$(INPUT): \
 # NB: static pattern rule, not 'spec26-%:' — implicit pattern rules are
 # never applied to .PHONY targets, so a plain pattern rule silently no-ops
 $(spec26_rootfs_dirs): spec26-%: $(SPECKLE_DIR)/build/overlay/%/$(INPUT)
-	echo $^
+	python3 $(SPECKLE_DIR)/generate_run_scripts.py --suite $* --input $(INPUT)
 
 clean:
 	rm -rf $(SPECKLE_DIR)/build
 
-.PHONY: $(spec26_rootfs_dirs) clean
+check:
+	@$(PYTHON) check-results.py --test "$(TEST)" --output "$(OUTPUT)" --input "$(CHECK_INPUT)" $(if $(SPEC_DIR),--spec-dir "$(SPEC_DIR)") $(if $(COPY),--copy "$(COPY)")
+
+check-run:
+	@$(PYTHON) check-run.py "$(RUN)" $(if $(SPEC_DIR),--spec-dir "$(SPEC_DIR)") $(if $(SUITE),--suite "$(SUITE)") $(if $(filter-out auto,$(CHECK_INPUT)),--input "$(CHECK_INPUT)")
+
+.PHONY: $(spec26_rootfs_dirs) clean check check-run
 .PRECIOUS: $(SPECKLE_DIR)/build/overlay/%/$(INPUT)

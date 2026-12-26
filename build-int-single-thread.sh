@@ -23,3 +23,7 @@ if [[ ! -d $overlay || ! -f $stamp ]]; then
     make "spec26-$suite" INPUT="$dataset" THREADS=1
     touch -- "$stamp"
 fi
+
+# A completed compilation stamp must not hide changes to the guest scripts.
+# This only refreshes scripts; it does not recompile or remove existing inputs.
+python3 speckle/generate_run_scripts.py --suite "$suite" --input "$dataset"
